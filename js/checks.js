@@ -96,6 +96,7 @@ function geometryChecks(shape, S, coef, p) {
       if (near < lim) msgs.push({ level: 'warn', msg: `Край отверстия в ${fmt(near)} мм от линии гиба, меньше 2S + R = ${fmt(lim)} мм` });
     }
   }
+  msgs.minWeb = gaps.length ? gaps.reduce((m, g) => Math.min(m, g.gap), Infinity) : null;
   return msgs;
 }
 
@@ -123,9 +124,10 @@ export function evaluate(part, p, opts) {
   const stats = shapeStats(shape);
   const mass = massKg(stats.area, p.S, opts.material.density);
   if (part.checks) messages.push(...part.checks(p, ctx));
-  messages.push(...geometryChecks(shape, p.S, coef, { __R: isBend(part) ? ctx.R : 0 }));
+  const gm = geometryChecks(shape, p.S, coef, { __R: isBend(part) ? ctx.R : 0 });
+  messages.push(...gm);
   messages.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
-  return { shape, stats, mass, messages, hasError: messages.some((m) => m.level === 'error'), ctx };
+  return { shape, stats, mass, messages, hasError: messages.some((m) => m.level === 'error'), ctx, minWeb: gm.minWeb };
 }
 
 const sameNum = (a, b) => Math.abs(a - b) < 1e-9;
