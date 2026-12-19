@@ -176,6 +176,24 @@ export const PARTS = [
     },
     size: (p) => `R${f1(p.R)} / r${f1(p.r)}, ${f1(p.al)}°`,
   },
+  {
+    id: 'sector-circle', name: 'Сектор круга', category: 'round', info: 'R, угол', file: 'Сектор_круга', fileKeys: ['R'],
+    params: [
+      prm('R', 'Радиус R, мм', 200, 20, 3000, 10), prm('al', 'Угол α, °', 90, 5, 355, 5, { shortLabel: 'α' }), S_FLAT,
+    ],
+    build: (p) => {
+      const a = rad(p.al), b = Math.tan(a / 4);
+      return {
+        outer: poly([[0, 0], [p.R, 0, b], [p.R * Math.cos(a), p.R * Math.sin(a)]]),
+        holes: [], bends: [],
+      };
+    },
+    dims: (p) => {
+      const v = unit(rad(p.al) * 0.3);
+      return [lead('R', [p.R * v[0], p.R * v[1]], v), ang('α', [0, 0], 0, rad(p.al), ['al'])];
+    },
+    size: (p) => `R${f1(p.R)}, ${f1(p.al)}°`,
+  },
 
   // ===== Плиты =====
   {
@@ -665,7 +683,7 @@ function unfoldDims2(W, L) {
 // порядок в каталоге как в макете
 const ORDER = ['flange', 'gusset', 'plate-pipe', 'angle-bent', 'saddle', 'shackle', 'plate-slots', 'channel', 'z', 'hat',
   'gusset-holes', 'grid', 'rib-i', 'cap-holes', 'box', 'plate', 'lug', 'ring', 'rib', 'cap', 'strip-slots', 'flange-sq',
-  'sector', 'angle-flat', 'strip-holes'];
+  'sector', 'sector-circle', 'angle-flat', 'strip-holes'];
 
 export const GALLERY = ORDER.map((id) => PARTS.find((p) => p.id === id));
 export const partById = (id) => PARTS.find((p) => p.id === id) || null;
