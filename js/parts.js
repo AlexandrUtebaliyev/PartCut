@@ -539,8 +539,8 @@ export const PARTS = [
   {
     id: 'channel', name: 'Швеллер гнутый', category: 'bend', info: 'Полки, стенка, R', file: 'Швеллер', fileKeys: ['A', 'B', 'C', 'L'],
     params: [
-      prm('A', 'Полка A, мм', 50, 5, 1000, 5), prm('B', 'Стенка B, мм', 100, 5, 1000, 5), prm('C', 'Полка C, мм', 50, 5, 1000, 5),
-      prm('L', 'Длина L, мм', 200, 20, 3000, 10), sThin(3),
+      prm('A', 'Полка A, мм', 50, 5, 1000, 5), prm('B', 'Стенка B, мм', 100, 5, 1500, 5), prm('C', 'Полка C, мм', 50, 5, 1000, 5),
+      prm('L', 'Длина L, мм', 200, 20, 12000, 10), sThin(3),
     ],
     build: (p, ctx) => {
       const b = bendCtx(p, ctx), u = unfoldChannel(p, b.bd);
