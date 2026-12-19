@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Галерея деталей</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#0B5CAD}a:hover{color:#084680}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #EDF1F4; color: #14212C; font-family: 'Golos Text', sans-serif; font-size: 15px; overflow: hidden">
+<header style="background: #FFFFFF; padding: 20px 16px 12px; display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid #D3DBE1">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700">PartCut</h1><p style="margin: 2px 0 0; font-size: 14px; color: #4A5A67">Типовые детали</p></div>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #0B5CAD; border-radius: 8px; background: #FFFFFF; color: #0B5CAD; font-size: 14px; font-weight: 600">Свой DXF</button>
+</div>
+<label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Поиск детали</label>
+<input id="q" type="search" placeholder="Найти деталь" value="{{q}}" onChange="{{onQ}}" style="height: 46px; box-sizing: border-box; width: 100%; border: 1px solid #8798A5; border-radius: 8px; padding: 0 14px; font-size: 16px; color: #14212C; background: #FFFFFF">
+<div style="display: flex; gap: 6px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="flex: 1 1 auto; min-height: 44px; padding: 0 6px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; background: {{c.bg}}; color: {{c.fg}}">{{c.name}}</button>
+</sc-for>
+</div>
+</header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="8">
+<a href="{{p.href}}" style="display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border-radius: 10px; padding: 12px; text-decoration: none; color: #14212C">
+<svg viewBox="0 0 120 84" style="width: 100%; height: 92px" aria-hidden="true"><path d="{{p.d}}" fill="#D9E6F2" fill-rule="evenodd" stroke="#0B5CAD" stroke-width="1.6" stroke-linejoin="round"></path></svg>
+<span style="font-weight: 600; line-height: 1.25">{{p.name}}</span>
+<span style="font-size: 13px; color: #4A5A67; line-height: 1.3">{{p.info}}</span>
+</a>
+</sc-for>
+</div>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><p style="margin: 24px 0; text-align: center; color: #4A5A67">Ничего не найдено. Измените запрос или загрузите свой DXF.</p></sc-if>
+</main>
+<nav style="display: flex; background: #FFFFFF; border-top: 1px solid #D3DBE1; padding-bottom: 8px">
+<a href="Main.dc.html" style="flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; text-decoration: none; color: #0B5CAD; font-weight: 600"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="6.5" height="6.5"></rect><rect x="12.5" y="3" width="6.5" height="6.5"></rect><rect x="3" y="12.5" width="6.5" height="6.5"></rect><circle cx="15.7" cy="15.7" r="3.3"></circle></svg>Галерея</a>
+<a href="Order.dc.html" style="flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; text-decoration: none; color: #4A5A67; font-weight: 500"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3h12v16H5zM8 8h6M8 12h6"></path></svg>Заказ · 4</a>
+<a href="KFactor.dc.html" style="flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; text-decoration: none; color: #4A5A67; font-weight: 500"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 3v10a5 5 0 0 0 5 5h10M9 3v8a2 2 0 0 0 2 2h8"></path></svg>K-фактор</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const ring = (n, R, r, a) => Array.from({ length: n }, (_, i) => { const t = (a || 0) + i * 2 * Math.PI / n; return C(60 + R * Math.cos(t), 42 + R * Math.sin(t), r); }).join('');
+const sl = (x, y, w, r) => `M${x - w} ${y - r}h${2 * w}a${r} ${r} 0 0 1 0 ${2 * r}h${-2 * w}a${r} ${r} 0 0 1 0 ${-2 * r}z`;
+const grid = [22,41,60,79,98].map(x => [24,42,60].map(y => C(x, y, 4)).join('')).join('');
+const SQ = 'M22 4H98V80H22z';
+const PARTS = [
+['Фланец круглый', 'D, d, отверстия', 'r', C(60,42,38) + C(60,42,19) + ring(8,29,3.4,0.39)],
+['Косынка', 'Катеты, притупление', 'k', 'M32 4H42L96 64V80H32L24 72V4z'],
+['Плита под трубу', 'A×B, d трубы, 4 отв.', 'p', SQ + C(60,42,18) + C(33,15,4) + C(87,15,4) + C(33,69,4) + C(87,69,4)],
+['Уголок гнутый', 'Полки, длина, R', 'g', 'M34 8H42V58a8 8 0 0 0 8 8H94V74H50a16 16 0 0 1-16-16z'],
+['Ложемент под трубу', 'Ø трубы, A×B', 'k', 'M16 80V34H30A30 30 0 0 0 90 34H104V80z'],
+['Серьга', 'Межцентровое, R, d', 'k', 'M34 22H86a20 20 0 0 1 0 40H34a20 20 0 0 1 0-40z' + C(34,42,9) + C(86,42,9)],
+['Плита с овалами', 'A×B, овальные отв.', 'p', SQ + sl(38,17,5,3.6) + sl(82,17,5,3.6) + sl(38,67,5,3.6) + sl(82,67,5,3.6)],
+['Швеллер гнутый', 'Полки, стенка, R', 'g', 'M26 14H34V54a8 8 0 0 0 8 8H78a8 8 0 0 0 8-8V14H94V54a16 16 0 0 1-16 16H42a16 16 0 0 1-16-16z'],
+['Z-профиль', 'Полки, стенка, R', 'g', 'M26 10H52a12 12 0 0 1 12 12V62a4 4 0 0 0 4 4H94V74H68a12 12 0 0 1-12-12V22a4 4 0 0 0-4-4H26z'],
+['Корытный профиль', 'Полки, высота, верх, R', 'g', 'M14 62H32a4 4 0 0 0 4-4V26a12 12 0 0 1 12-12H72a12 12 0 0 1 12 12V58a4 4 0 0 0 4 4H106V70H88a12 12 0 0 1-12-12V26a4 4 0 0 0-4-4H48a4 4 0 0 0-4 4V58a12 12 0 0 1-12 12H14z'],
+['Косынка с отверстиями', 'Катеты, шаг, Ø', 'k', 'M32 4H42L96 64V80H32L24 72V4z' + C(40,64,4.5) + C(62,64,4.5) + C(40,40,4.5)],
+['Сетка отверстий', 'Ряды × шаг, Ø', 'p', 'M8 10H112V74H8z' + grid],
+['Ребро для двутавра', 'Высота, вырезы', 'k', 'M44 5H86V79H44L34 69V15z'],
+['Заглушка с отв.', 'D, отверстия', 'r', C(60,42,38) + ring(8,29,3.6,0.39)],
+['Короб', 'Развёртка, 4 гиба', 'g', 'M36 6H84V22H100V62H84V78H36V62H20V22H36z'],
+['Опорная плита', 'A×B, 4 отверстия', 'p', 'M22 4H98V80H22z' + C(34,16,4.5) + C(86,16,4.5) + C(34,68,4.5) + C(86,68,4.5)],
+['Проушина', 'R, отверстие, высота', 'k', 'M32 80V34a28 28 0 0 1 56 0V80z' + C(60,34,11)],
+['Кольцо', 'D, d', 'r', C(60,42,38) + C(60,42,25)],
+['Ребро жёсткости', 'Трапеция, 2 скоса', 'k', 'M18 12H102V56L80 74H40L18 56z'],
+['Заглушка', 'D', 'r', C(60,42,38)],
+['Пластина с пазами', 'A×B, пазы', 'p', 'M10 14H110V70H10zM30 37h18a5 5 0 0 1 0 10h-18a5 5 0 0 1 0-10zM72 37h18a5 5 0 0 1 0 10h-18a5 5 0 0 1 0-10z'],
+['Фланец квадратный', 'A, d, 4 отверстия', 'p', 'M30 4H90a8 8 0 0 1 8 8V72a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8z' + C(60,42,20) + C(33,15,4) + C(87,15,4) + C(33,69,4) + C(87,69,4)],
+['Сектор кольца', 'R, r, угол', 'r', 'M8 66A54 54 0 0 1 112 66L88 73A29 29 0 0 0 32 73z'],
+['Уголок плоский', 'A×B, ширина', 'k', 'M26 4H50V56H98V80H26z'],
+['Полоса с отверстиями', 'Длина, шаг, Ø', 'p', 'M6 28H114V56H6z' + C(20,42,5) + C(46.6,42,5) + C(73.3,42,5) + C(100,42,5)]
+];
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { cat: 'all', q: '' }; }
+renderVals() {
+const s = this.state, q = s.q.trim().toLowerCase();
+const parts = PARTS.filter(p => (s.cat === 'all' || p[2] === s.cat) && p[0].toLowerCase().includes(q)).map(p => ({ name: p[0], info: p[1], d: p[3], href: p[2] === 'g' ? 'Bend.dc.html' : 'Part.dc.html' }));
+const cats = [['all', 'Все'], ['r', 'Круглые'], ['p', 'Плиты'], ['k', 'Косынки'], ['g', 'Гибка']].map(c => ({ name: c[1], on: s.cat === c[0], bg: s.cat === c[0] ? '#14212C' : '#E3E9EE', fg: s.cat === c[0] ? '#FFFFFF' : '#14212C', pick: () => this.setState({ cat: c[0] }) }));
+return { parts, cats, q: s.q, empty: parts.length === 0, onQ: e => this.setState({ q: e.target.value }) };
+}
+}
+</script>
+</body>
+</html>
