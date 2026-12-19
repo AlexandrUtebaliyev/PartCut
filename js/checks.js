@@ -3,7 +3,8 @@ import {
   contours, shapeStats, massKg, relation, contourBBox, contourSegDist, isCircle, normalizeShape,
 } from './geometry.js';
 import { findKRow, kValid, rValid, K_START } from './bend.js';
-import { f1, isBend } from './parts.js';
+import { f1, isBend, partById } from './parts.js';
+import { findMaterial } from './materials.js';
 
 export const DEFAULT_COEF = { web: 1, hole: 1, flange: 6, close: 12 };
 
@@ -127,7 +128,45 @@ export function evaluate(part, p, opts) {
   return { shape, stats, mass, messages, hasError: messages.some((m) => m.level === 'error'), ctx };
 }
 
-/** Данные для экспорта: контур, сдвинутый в (0,0). */
-export const exportShape = (res) => normalizeShape(res.shape);
+const sameNum = (a, b) => Math.abs(a - b) < 1e-9;
+
+function contourBBoxArea(c) {
+  const b = contourBBox(c);
+  return (b.x1 - b.x0) * (b.y1 - b.y0);
+}
+
+/**
+ * Расчёт позиции заказа. env: { materials, kTables, coef, customs }.
+ * Для гнутых деталей берутся R и K позиции; tableChanged = таблица K изменилась после добавления.
+ */
+export function evalItem(item, env) {
+  const material = findMaterial(env.materials, item.material);
+  if (item.kind === 'custom') {
+    const c = env.customs[item.customId];
+    if (!c) {
+      return { shape: null, stats: { area: 0, cut: 0, pierces: 0 }, mass: 0, hasError: true, custom: true, ctx: {},
+        messages: [{ level: 'error', msg: 'Свой DXF не найден в памяти устройства' }] };
+    }
+    const pr = c.parsed, messages = [];
+    if (!Number.isFinite(item.S) || item.S <= 0) messages.push({ level: 'error', msg: 'Введите толщину S больше нуля' });
+    pr.notes.forEach((n) => messages.push({ level: pr.exact ? 'info' : 'warn', msg: n }));
+    const tops = pr.contours.filter((_, i) => pr.depth[i] === 0).sort((a, b) => contourBBoxArea(b) - contourBBoxArea(a));
+    const top = tops[0];
+    if (!top) messages.push({ level: 'error', msg: 'В файле нет замкнутых контуров' });
+    return {
+      shape: top ? { outer: top, holes: pr.contours.filter((x) => x !== top), bends: [] } : null,
+      stats: { area: pr.area, cut: pr.cut, pierces: pr.pierces }, mass: massKg(pr.area, item.S, material.density),
+      messages, hasError: messages.some((m) => m.level === 'error'), ctx: { density: material.density }, custom: true, exact: pr.exact,
+    };
+  }
+  const part = partById(item.partId);
+  const fixed = item.fixed || null;
+  const res = evaluate(part, item.params, { material, kTables: env.kTables, coef: env.coef, fixed });
+  if (fixed && isBend(part)) {
+    const row = findKRow(env.kTables, material.group, item.params.S);
+    res.tableChanged = !row || !sameNum(row.R, fixed.R) || !sameNum(row.K, fixed.K);
+  }
+  return res;
+}
 
 export { contours };
