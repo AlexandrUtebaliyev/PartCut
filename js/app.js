@@ -18,7 +18,7 @@ import {
 import { renderPart } from './part-screen.js';
 import { renderK } from './kfactor-screen.js';
 
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 
 const app = document.getElementById('app');
 let cleanup = () => {};
