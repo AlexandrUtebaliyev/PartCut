@@ -62,7 +62,7 @@ export function info(message) {
 }
 
 let toastTimer = null;
-export function toast(message, action, onAction, ms = 6000) {
+export function toast(message, action, onAction, ms = 4000) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   clearTimeout(toastTimer);
   const el = document.createElement('div');

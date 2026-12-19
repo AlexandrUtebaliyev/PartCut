@@ -179,7 +179,10 @@ export function renderPart(root, route, nav) {
     update();
   });
   rowsEl.addEventListener('focusin', (e) => {
-    if (e.target.matches('input.val') && e.target.dataset.id !== 'qty') { focus = [e.target.dataset.id]; drawSketch(); }
+    if (!e.target.matches('input.val')) return;
+    const t = e.target;
+    setTimeout(() => { if (document.activeElement === t) t.select(); });
+    if (t.dataset.id !== 'qty') { focus = [t.dataset.id]; drawSketch(); }
   });
   rowsEl.addEventListener('focusout', (e) => {
     const t = e.target;
