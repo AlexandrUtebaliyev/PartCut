@@ -168,9 +168,9 @@ export const PARTS = [
       };
     },
     dims: (p) => {
-      const m = rad(p.al) / 2, u = unit(m);
+      const m = rad(p.al) / 2, u = unit(m), v = unit(rad(p.al) * 0.3);
       return [
-        lead('R', [p.R * u[0], p.R * u[1]], u), lead('r', [p.r * u[0], p.r * u[1]], [-u[0], -u[1]]),
+        lead('R', [p.R * v[0], p.R * v[1]], v), lead('r', [p.r * u[0], p.r * u[1]], [-u[0], -u[1]]),
         ang('α', [0, 0], 0, rad(p.al), ['al']),
       ];
     },
@@ -347,7 +347,7 @@ export const PARTS = [
     dims: (p) => {
       const out = [lin('A', [0, 0], [p.A, 0], 'bottom'), lin('B', [0, 0], [0, p.B], 'left')];
       if (p.c > 0) out.push(lin('c', [p.A, 0], [p.A, p.c], 'right'));
-      if (p.f > 0) out.push(lin('f', [0, p.B], [p.f, p.B], 'top'));
+      if (p.f > 0) out.push(lin('f', [0, 0], [p.f, 0], 'bottom'));
       return out;
     },
     size: (p) => `${f1(p.A)}×${f1(p.B)}`,
@@ -372,7 +372,7 @@ export const PARTS = [
         lin('e', [0, 0], [p.e, p.e], 'bottom'),
         lead('n×h', [p.e + p.h / 2 * SQ2, p.e + p.h / 2 * SQ2], [SQ2, SQ2], ['n', 'h'])];
       if (p.c > 0) out.push(lin('c', [p.A, 0], [p.A, p.c], 'right'));
-      if (p.f > 0) out.push(lin('f', [0, p.B], [p.f, p.B], 'top'));
+      if (p.f > 0) out.push(lin('f', [0, 0], [p.f, 0], 'bottom'));
       if (p.n > 1) out.push(lin('p', [p.e, p.e], [p.e, p.e + p.p], 'left'));
       return out;
     },
