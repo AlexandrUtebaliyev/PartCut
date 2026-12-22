@@ -18,7 +18,7 @@ import {
 import { renderPart } from './part-screen.js';
 import { renderK } from './kfactor-screen.js';
 
-export const APP_VERSION = '1.0.6';
+export const APP_VERSION = '1.0.7';
 
 const app = document.getElementById('app');
 let cleanup = () => {};
@@ -426,12 +426,17 @@ function registerSW() {
     reloading = true;
     location.reload();
   });
-  navigator.serviceWorker.register('sw.js').then((reg) => {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     const watch = (w) => w.addEventListener('statechange', () => {
       if (w.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = w; showUpdate(); }
     });
     if (reg.waiting && navigator.serviceWorker.controller) { waitingWorker = reg.waiting; showUpdate(); }
     reg.addEventListener('updatefound', () => reg.installing && watch(reg.installing));
+    // установленное приложение может не перезагружаться днями: проверяем новую версию при возврате в него и раз в час
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, 60 * 60 * 1000);
+    check();
   }).catch((e) => console.warn('Service worker не зарегистрирован', e));
 }
 

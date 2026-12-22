@@ -1,6 +1,6 @@
 // Service worker PartCut: после первого открытия всё приложение берётся из кэша.
 // При выпуске новой версии меняйте VERSION — так браузер заметит обновление.
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 const CACHE = `partcut-${VERSION}`;
 
 const ASSETS = [
@@ -13,7 +13,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  // cache: 'reload' — не брать файлы из HTTP-кэша браузера и GitHub Pages, иначе в новый кэш попадут старые
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
