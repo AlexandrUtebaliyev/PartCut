@@ -40,6 +40,17 @@ function ringHoles(n, Rc, h, cx = 0, cy = 0) {
   });
 }
 
+/** Скругление углов сектора кольца: точки касания на радиальных линиях (xo, xi) и углы касания на дугах (fo, fi). */
+function sectorFillet(p) {
+  const rc = p.rc, a = rad(p.al);
+  if (!Number.isFinite(rc) || !Number.isFinite(p.R) || !Number.isFinite(p.r) || !Number.isFinite(a)) return null;
+  if (!(rc > 0)) return null;
+  const ko = (p.R - rc) ** 2 - rc * rc, ki = (p.r + rc) ** 2 - rc * rc;
+  if (ko <= 0 || ki <= 0) return { bad: true };
+  const xo = Math.sqrt(ko), xi = Math.sqrt(ki), fo = Math.atan2(rc, xo), fi = Math.atan2(rc, xi);
+  return { xo, xi, fo, fi, bad: xo <= xi + 1e-6 || a - 2 * fo <= 1e-6 || a - 2 * fi <= 1e-6 };
+}
+
 function corners(A, B, a, b, h) {
   return [[a, b], [A - a, b], [A - a, B - b], [a, B - b]].map(([x, y]) => circle(x, y, h / 2));
 }
@@ -158,23 +169,55 @@ export const PARTS = [
     id: 'sector', name: 'Сектор кольца', category: 'round', info: 'R, r, угол', file: 'Сектор', fileKeys: ['R', 'r'],
     params: [
       prm('R', 'Наружный радиус R, мм', 200, 20, 1500, 10), prm('r', 'Внутренний радиус r, мм', 120, 5, 1450, 5),
-      prm('al', 'Угол α, °', 90, 5, 355, 5, { shortLabel: 'α' }), S_FLAT,
+      prm('al', 'Угол α, °', 90, 5, 355, 5, { shortLabel: 'α' }),
+      prm('rc', 'Радиус скругления углов rc, мм', 0, 0, 200, 1),
+      cnt('n', 'Отверстий n, шт.', 0, 0, 30), prm('h', 'Ø отверстий h, мм', 14, 2, 200, 1), S_FLAT,
     ],
+    hidden: (p) => (p.n > 0 ? [] : ['h']),
+    checks: (p) => {
+      const g = sectorFillet(p);
+      return g && g.bad ? [{ level: 'error', msg: `Скругление rc ${f1(p.rc)} мм не помещается в сектор: уменьшите rc` }] : [];
+    },
     build: (p) => {
-      const a = rad(p.al), c = Math.cos(a), s = Math.sin(a), b = Math.tan(a / 4);
+      const a = rad(p.al), holes = [];
+      const Rm = (p.R + p.r) / 2;
+      for (let i = 0; i < p.n; i++) {
+        const t = a * (i + 0.5) / p.n;
+        holes.push(circle(Rm * Math.cos(t), Rm * Math.sin(t), p.h / 2));
+      }
+      const g = sectorFillet(p);
+      if (!g || g.bad) {
+        const c = Math.cos(a), s = Math.sin(a), b = Math.tan(a / 4);
+        return { outer: poly([[p.r, 0], [p.R, 0, b], [p.R * c, p.R * s], [p.r * c, p.r * s, -b]]), holes, bends: [] };
+      }
+      const { xo, xi, fo, fi } = g, P = (r, t) => [r * Math.cos(t), r * Math.sin(t)];
+      const bo = Math.tan((fo + Math.PI / 2) / 4), bi = Math.tan((Math.PI / 2 - fi) / 4);
       return {
-        outer: poly([[p.r, 0], [p.R, 0, b], [p.R * c, p.R * s], [p.r * c, p.r * s, -b]]),
-        holes: [], bends: [],
+        outer: poly([
+          [xi, 0], [xo, 0, bo], [...P(p.R, fo), Math.tan((a - 2 * fo) / 4)], [...P(p.R, a - fo), bo],
+          [...P(xo, a)], [...P(xi, a), bi], [...P(p.r, a - fi), -Math.tan((a - 2 * fi) / 4)], [...P(p.r, fi), bi],
+        ]),
+        holes, bends: [],
       };
     },
     dims: (p) => {
       const m = rad(p.al) / 2, u = unit(m), v = unit(rad(p.al) * 0.3);
-      return [
+      const out = [
         lead('R', [p.R * v[0], p.R * v[1]], v), lead('r', [p.r * u[0], p.r * u[1]], [-u[0], -u[1]]),
         ang('α', [0, 0], 0, rad(p.al), ['al']),
       ];
+      const g = sectorFillet(p);
+      if (g && !g.bad && p.rc > 0) {
+        const w = unit((g.fo - Math.PI / 2) / 2);
+        out.push(lead('rc', [g.xo + p.rc * w[0], p.rc + p.rc * w[1]], w));
+      }
+      if (p.n > 0) {
+        const t = rad(p.al) * 0.5 / p.n, Rm = (p.R + p.r) / 2, w = unit(t);
+        out.push(lead('n×h', [Rm * w[0] + p.h / 2 * w[0], Rm * w[1] + p.h / 2 * w[1]], w, ['n', 'h']));
+      }
+      return out;
     },
-    size: (p) => `R${f1(p.R)} / r${f1(p.r)}, ${f1(p.al)}°`,
+    size: (p) => `R${f1(p.R)} / r${f1(p.r)}, ${f1(p.al)}°${p.rc > 0 ? `, rc${f1(p.rc)}` : ''}${p.n > 0 ? `, ${p.n} отв. Ø${f1(p.h)}` : ''}`,
   },
   {
     id: 'sector-circle', name: 'Сектор круга', category: 'round', info: 'R, угол', file: 'Сектор_круга', fileKeys: ['R'],
