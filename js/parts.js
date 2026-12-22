@@ -171,19 +171,19 @@ export const PARTS = [
       prm('R', 'Наружный радиус R, мм', 200, 20, 1500, 10), prm('r', 'Внутренний радиус r, мм', 120, 5, 1450, 5),
       prm('al', 'Угол α, °', 90, 5, 355, 5, { shortLabel: 'α' }),
       prm('rc', 'Радиус скругления углов rc, мм', 0, 0, 200, 1),
-      cnt('n', 'Отверстий n, шт.', 0, 0, 30), prm('h', 'Ø отверстий h, мм', 14, 2, 200, 1), S_FLAT,
+      cnt('n', 'Отверстий n, шт.', 0, 0, 30), prm('h', 'Ø отверстий h, мм', 14, 2, 200, 1),
+      prm('Rh', 'Радиус центров отверстий Rh, мм', 160, 5, 1500, 1), S_FLAT,
     ],
-    hidden: (p) => (p.n > 0 ? [] : ['h']),
+    hidden: (p) => (p.n > 0 ? [] : ['h', 'Rh']),
     checks: (p) => {
       const g = sectorFillet(p);
       return g && g.bad ? [{ level: 'error', msg: `Скругление rc ${f1(p.rc)} мм не помещается в сектор: уменьшите rc` }] : [];
     },
     build: (p) => {
       const a = rad(p.al), holes = [];
-      const Rm = (p.R + p.r) / 2;
       for (let i = 0; i < p.n; i++) {
         const t = a * (i + 0.5) / p.n;
-        holes.push(circle(Rm * Math.cos(t), Rm * Math.sin(t), p.h / 2));
+        holes.push(circle(p.Rh * Math.cos(t), p.Rh * Math.sin(t), p.h / 2));
       }
       const g = sectorFillet(p);
       if (!g || g.bad) {
@@ -212,8 +212,9 @@ export const PARTS = [
         out.push(lead('rc', [g.xo + p.rc * w[0], p.rc + p.rc * w[1]], w));
       }
       if (p.n > 0) {
-        const t = rad(p.al) * 0.5 / p.n, Rm = (p.R + p.r) / 2, w = unit(t);
-        out.push(lead('n×h', [Rm * w[0] + p.h / 2 * w[0], Rm * w[1] + p.h / 2 * w[1]], w, ['n', 'h']));
+        const t = rad(p.al) * 0.5 / p.n, w = unit(t);
+        out.push(lead('n×h', [p.Rh * w[0] + p.h / 2 * w[0], p.Rh * w[1] + p.h / 2 * w[1]], w, ['n', 'h']));
+        out.push(lin('Rh', [0, 0], [p.Rh * w[0], p.Rh * w[1]], 'in'));
       }
       return out;
     },

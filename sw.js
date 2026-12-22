@@ -1,6 +1,6 @@
 // Service worker PartCut: после первого открытия всё приложение берётся из кэша.
 // При выпуске новой версии меняйте VERSION — так браузер заметит обновление.
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const CACHE = `partcut-${VERSION}`;
 
 const ASSETS = [
