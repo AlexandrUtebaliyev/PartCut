@@ -7,6 +7,7 @@ import {
   bendDeduction, unfoldAngle, unfoldChannel, unfoldZ, unfoldHat, unfoldBox,
 } from './bend.js';
 import { thicken } from './profile.js';
+import { RAILS, RAIL_TYPES, railOutline } from './rail.js';
 
 export const CATEGORIES = [
   { id: 'all', name: 'Все' },
@@ -14,6 +15,7 @@ export const CATEGORIES = [
   { id: 'plate', name: 'Плиты' },
   { id: 'gusset', name: 'Косынки' },
   { id: 'bend', name: 'Гибка' },
+  { id: 'rail', name: 'Рельсы' },
 ];
 
 const rad = (d) => d * Math.PI / 180;
@@ -237,6 +239,30 @@ export const PARTS = [
       return [lead('R', [p.R * v[0], p.R * v[1]], v), ang('α', [0, 0], 0, rad(p.al), ['al'])];
     },
     size: (p) => `R${f1(p.R)}, ${f1(p.al)}°`,
+  },
+
+  {
+    id: 'rail', name: 'Рельс крановый', category: 'rail', info: 'КР70…КР140, ГОСТ Р 53866', file: 'Рельс', fileKeys: ['type'],
+    params: [
+      prm('type', 'Тип рельса', 'КР80', 0, 0, 0, { type: 'enum', options: RAIL_TYPES.map((v) => ({ v, t: v })) }),
+      S_FLAT,
+    ],
+    build: (p) => {
+      const g = RAILS[p.type], xe = g.b2 / 2;
+      return { outer: poly(railOutline(p.type).map(([x, y, b]) => [x + xe, y, b])), holes: [], bends: [] };
+    },
+    dims: (p) => {
+      const g = RAILS[p.type], xe = g.b2 / 2;
+      return [
+        lin('h', [g.b2, 0], [g.b2, g.h], 'right', []),
+        lin('b2', [0, 0], [g.b2, 0], 'bottom', []),
+        lin('b', [xe - g.b / 2, g.h], [xe + g.b / 2, g.h], 'top', []),
+      ];
+    },
+    size: (p) => {
+      const g = RAILS[p.type];
+      return `${p.type}: h${f1(g.h)}, b${f1(g.b)}, b2${f1(g.b2)}, ${f1(g.mass)} кг/м`;
+    },
   },
 
   // ===== Плиты =====
@@ -727,7 +753,7 @@ function unfoldDims2(W, L) {
 // порядок в каталоге как в макете
 const ORDER = ['flange', 'gusset', 'plate-pipe', 'angle-bent', 'saddle', 'shackle', 'plate-slots', 'channel', 'z', 'hat',
   'gusset-holes', 'grid', 'rib-i', 'cap-holes', 'box', 'plate', 'lug', 'ring', 'rib', 'cap', 'strip-slots', 'flange-sq',
-  'sector', 'sector-circle', 'angle-flat', 'strip-holes'];
+  'sector', 'sector-circle', 'angle-flat', 'strip-holes', 'rail'];
 
 export const GALLERY = ORDER.map((id) => PARTS.find((p) => p.id === id));
 export const partById = (id) => PARTS.find((p) => p.id === id) || null;

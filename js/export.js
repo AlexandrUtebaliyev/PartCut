@@ -18,7 +18,7 @@ export function baseFileName(item, customs) {
     return sanitizeName(`${c ? c.name : 'Свой_DXF'}_S${numName(item.S)}_${item.material}_${item.qty}шт`);
   }
   const part = partById(item.partId), p = item.params;
-  const dims = part.fileKeys.map((k) => `${k}${numName(p[k])}`).join('_');
+  const dims = part.fileKeys.map((k) => (typeof p[k] === 'string' ? p[k] : `${k}${numName(p[k])}`)).join('_');
   return sanitizeName(`${part.file}_${dims}_S${numName(p.S)}_${item.material}_${item.qty}шт`);
 }
 

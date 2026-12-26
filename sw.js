@@ -1,12 +1,12 @@
 // Service worker PartCut: после первого открытия всё приложение берётся из кэша.
 // При выпуске новой версии меняйте VERSION — так браузер заметит обновление.
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 const CACHE = `partcut-${VERSION}`;
 
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/bend.js', 'js/checks.js', 'js/dims.js', 'js/dxf-read.js', 'js/dxf-write.js', 'js/export.js',
-  'js/geometry.js', 'js/kfactor-screen.js', 'js/materials.js', 'js/part-screen.js', 'js/parts.js', 'js/profile.js',
+  'js/geometry.js', 'js/kfactor-screen.js', 'js/materials.js', 'js/part-screen.js', 'js/parts.js', 'js/profile.js', 'js/rail.js',
   'js/store.js', 'js/ui.js',
   'vendor/jszip.min.js', 'fonts/golos-cyrillic.woff2', 'fonts/golos-latin.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
