@@ -8,6 +8,7 @@ import {
 } from './bend.js';
 import { thicken } from './profile.js';
 import { RAILS, RAIL_TYPES, railOutline } from './rail.js';
+import { PROFILE_KINDS, profileOutline } from './profiles.js';
 
 export const CATEGORIES = [
   { id: 'all', name: 'Все' },
@@ -16,6 +17,7 @@ export const CATEGORIES = [
   { id: 'gusset', name: 'Косынки' },
   { id: 'bend', name: 'Гибка' },
   { id: 'rail', name: 'Рельсы' },
+  { id: 'profile', name: 'Профили' },
 ];
 
 const rad = (d) => d * Math.PI / 180;
@@ -55,6 +57,32 @@ function sectorFillet(p) {
 
 function corners(A, B, a, b, h) {
   return [[a, b], [A - a, b], [A - a, B - b], [a, B - b]].map(([x, y]) => circle(x, y, h / 2));
+}
+
+/** Деталь «сечение прокатного профиля»: выбор типоразмера, контур из js/profiles.js. */
+function profilePart(kind, o) {
+  const K = PROFILE_KINDS[kind];
+  const names = Object.keys(K.table);
+  return {
+    id: o.id, name: o.name, category: 'profile', info: o.info, file: o.file, fileKeys: ['type'],
+    params: [
+      prm('type', o.label, o.def, 0, 0, 0, { type: 'enum', options: names.map((n) => ({ v: n, t: `${o.prefix}${n}` })) }),
+      S_FLAT,
+    ],
+    build: (p) => ({ outer: poly(profileOutline(kind, p.type)), holes: [], bends: [] }),
+    dims: (p) => {
+      const g = K.table[p.type], h = g.h || g.b;
+      return kind === 'angle'
+        ? [lin('b', [0, 0], [g.b, 0], 'bottom', []), lin('t', [g.b, 0], [g.b, g.t], 'right', [])]
+        : [lin('h', [g.b, 0], [g.b, h], 'right', []), lin('b', [0, 0], [g.b, 0], 'bottom', [])];
+    },
+    size: (p) => {
+      const g = K.table[p.type];
+      return kind === 'angle'
+        ? `${o.prefix}${g.name}, R${f1(g.R)} r${f1(g.r)}, ${f1(g.mass)} кг/м`
+        : `${o.prefix}${g.name}: h${f1(g.h)} b${f1(g.b)} s${f1(g.s)} t${f1(g.t)}, ${f1(g.mass)} кг/м`;
+    },
+  };
 }
 
 /** Размеры плиты 6/7/8: A снизу, B слева, a сверху, b справа. */
@@ -264,6 +292,10 @@ export const PARTS = [
       return `${p.type}: h${f1(g.h)}, b${f1(g.b)}, b2${f1(g.b2)}, ${f1(g.mass)} кг/м`;
     },
   },
+
+  profilePart('ibeam', { id: 'ibeam', name: 'Двутавр (сечение)', info: 'ГОСТ 8239, №10…60', file: 'Двутавр', label: 'Номер двутавра', prefix: 'И', def: '20' }),
+  profilePart('channel', { id: 'channel-section', name: 'Швеллер прокатный (сечение)', info: 'ГОСТ 8240, №5…40', file: 'Швеллер_прокатный', label: 'Номер швеллера', prefix: 'У', def: '20' }),
+  profilePart('angle', { id: 'angle-section', name: 'Уголок равнополочный (сечение)', info: 'ГОСТ 8509, 20×3…250×30', file: 'Уголок_сечение', label: 'Размер уголка, мм', prefix: '∟', def: '63×5' }),
 
   // ===== Плиты =====
   {
@@ -753,7 +785,7 @@ function unfoldDims2(W, L) {
 // порядок в каталоге как в макете
 const ORDER = ['flange', 'gusset', 'plate-pipe', 'angle-bent', 'saddle', 'shackle', 'plate-slots', 'channel', 'z', 'hat',
   'gusset-holes', 'grid', 'rib-i', 'cap-holes', 'box', 'plate', 'lug', 'ring', 'rib', 'cap', 'strip-slots', 'flange-sq',
-  'sector', 'sector-circle', 'angle-flat', 'strip-holes', 'rail'];
+  'sector', 'sector-circle', 'angle-flat', 'strip-holes', 'rail', 'ibeam', 'channel-section', 'angle-section'];
 
 export const GALLERY = ORDER.map((id) => PARTS.find((p) => p.id === id));
 export const partById = (id) => PARTS.find((p) => p.id === id) || null;

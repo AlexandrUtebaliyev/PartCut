@@ -14,11 +14,11 @@ const run = (id, over = {}, material = '09Г2С', extra = {}) => {
 };
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} != ${b}`);
 
-test('27 деталей, порядок каталога без пропусков', () => {
-  assert.equal(PARTS.length, 27);
-  assert.equal(GALLERY.length, 27);
+test('30 деталей, порядок каталога без пропусков', () => {
+  assert.equal(PARTS.length, 30);
+  assert.equal(GALLERY.length, 30);
   assert.ok(GALLERY.every(Boolean));
-  assert.equal(new Set(PARTS.map((p) => p.id)).size, 27);
+  assert.equal(new Set(PARTS.map((p) => p.id)).size, 30);
 });
 
 test('контрольные значения: фланец', () => {
@@ -60,7 +60,7 @@ test('короб: габарит, линии и ширина бортов', () =
   assert.equal(r.hasError, false);
 });
 
-test('все 27 деталей строятся без ошибок со значениями по умолчанию', () => {
+test('все 30 деталей строятся без ошибок со значениями по умолчанию', () => {
   for (const part of PARTS) {
     const r = evaluate(part, defaultParams(part), { material: mat('Ст3сп'), kTables });
     assert.ok(r.shape, part.id);
