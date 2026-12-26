@@ -1,4 +1,4 @@
-// Сечения крановых рельсов по ГОСТ Р 53866-2010 (КР70, КР80, КР100, КР120, КР140).
+// Сечения рельсов: крановых по ГОСТ Р 53866-2010 (КР70, КР80, КР100, КР120, КР140) и железнодорожных Р50, Р65.
 // Размеры — таблица 1 стандарта; форма построена по рисункам 1 и 2: головка с боковым уклоном 1:10 (КР70 — 10 %),
 // шейка из дуг R_Б и R_A (КР70 — прямая с дугами), подошва с уклоном 1:4 (25 %).
 
@@ -11,6 +11,11 @@ const hyp = Math.hypot;
  * S = 60 мм таблица 2 с прямым участком не сходится, поэтому дуги там сходятся в одной точке, расхождение площади 0,7 %.
  */
 export const RAILS = {
+  // Железнодорожные: размеры и радиусы по чертежам ГОСТ 7174-75 (Р50) и ГОСТ 8161-75 (Р65); h, b, b2 — высота, головка, подошва.
+  // hd (глубина боковой грани головки) и yw (высота узкого места шейки) на чертеже читаются неоднозначно: подобраны так,
+  // чтобы площадь и положение центра тяжести совпали со справочными (Р50: 65,99 см², 70,5 мм; Р65: 82,65 см², 81,3 мм).
+  Р50: { kind: 'rr', h: 152, b: 72, b2: 132, H: 152, hb: 36, hd: 32, sl: 1 / 20, Rc: 500, rt: 15, rcb: 3, rf1: 12, Ru: 325, w0: 8, Rl: 350, rf2: 20, xe: 66, h2: 27, r1: 4, r2: 2, yw: 70, area: 65.99, y1: 7.05, mass: 51.67 },
+  Р65: { kind: 'rr', h: 180, b: 75, b2: 150, H: 180, hb: 37.5, hd: 33, sl: 1 / 20, Rc: 500, rt: 15, rcb: 3, rf1: 25, Ru: 370, w0: 9, Rl: 400, rf2: 25, xe: 75, h2: 30, r1: 4, r2: 2, yw: 84, area: 82.65, y1: 8.13, mass: 64.72 },
   КР70: { b: 70, b1: 75.6, b2: 120, S1: 21, S2: 23, h: 120, h1: 28, h2: 24, h3: 37.45, h4: 9, R: 400, ra: 25, rb: 25, r: 6, r1: 6, r2: 1.5, area: 60.47, y1: 5.74, mass: 47.47 },
   КР80: { b: 80, b1: 87, b2: 130, S: 32, h: 130, h1: 35, h2: 26, h4: 9.75, R: 400, ra: 26, rb: 44, r: 8, r1: 6, r2: 1.5, dy: 12.3, area: 81.84, y1: 6.47, mass: 64.24 },
   КР100: { b: 100, b1: 108, b2: 150, S: 38, h: 150, h1: 40, h2: 30, h4: 11.25, R: 450, ra: 30, rb: 50, r: 8, r1: 8, r2: 2, dy: 13.63, area: 113.44, y1: 7.63, mass: 89.05 },
@@ -66,6 +71,7 @@ function fillet2(l1, l2, r) {
 export function railOutline(type) {
   const g = RAILS[type];
   if (!g) throw new Error(`Неизвестный тип рельса ${type}`);
+  if (g.kind === 'rr') return railroadOutline(g);
   const xe = g.b2 / 2, r = g.r;
   const C0 = [0, g.h - g.R];
   // боковая грань головки: от (b/2, h) до (b1/2, h - h1)
@@ -140,6 +146,12 @@ export function railOutline(type) {
   pts.push([[xe, g.r2], bulgeOf(F4, [xe, g.r2], [xe - g.r2, 0], false)]);
   pts.push([[xe - g.r2, 0], 0]);
 
+  return mirrorClose(pts, C0, T1);
+}
+
+
+/** Правая половина (по часовой, сверху вниз, [точка, bulge]) → полный контур против часовой. */
+function mirrorClose(pts, C0, T1) {
   // полный контур по часовой: правая половина, затем левая снизу вверх, затем дуга R через верх
   const cw = [];
   for (const [p, b] of pts) cw.push([p[0], p[1], b]);
@@ -152,4 +164,50 @@ export function railOutline(type) {
   const n = cw.length, ccw = [];
   for (let i = n - 1; i >= 0; i--) ccw.push([cw[i][0], cw[i][1], -cw[(i - 1 + n) % n][2]]);
   return ccw;
+}
+
+/**
+ * Железнодорожный рельс (Р50, Р65): головка со скруглённым верхом, боковые грани уклоном 1:20, нижняя грань головки 1:4,
+ * шейка из двух больших дуг (Ru сверху, Rl снизу) с узким местом w0 на высоте yw, подошва с уклоном 1:4.
+ */
+export function railroadOutline(g) {
+  const C0 = [0, g.H - g.Rc], Pb = [g.hb, g.H - g.hd], Pt = [g.hb - g.hd * g.sl, g.H];
+  const dL = unit(sub(Pb, Pt)), nOut = [-dL[1], dL[0]], nIn = mul(nOut, -1), rt = g.rt;
+  const A = add(Pt, mul(nIn, rt)), roots = lineCircle(A, dL, C0, g.Rc - rt);
+  const F1 = roots[0][1] > roots[1][1] ? roots[0] : roots[1];
+  const T1 = add(C0, mul(sub(F1, C0), g.Rc / (g.Rc - rt))), T2 = add(F1, mul(nOut, rt));
+  const sq = Math.sqrt(1.0625);
+  const dU = unit([-1, -0.25]), nU = [-0.25 / sq, 1 / sq]; // нижняя грань головки, к оси вниз; нормаль в тело головки
+  const fb = fillet2({ p: Pb, d: dL, n: nIn }, { p: Pb, d: dU, n: nU }, g.rcb);
+  const CWu = [g.w0 + g.Ru, g.yw], CWl = [g.w0 + g.Rl, g.yw];
+  // верхнее скругление: центр под нижней гранью головки, касание изнутри с дугой Ru
+  const Au = sub(Pb, mul(nU, g.rf1)), ru = lineCircle(Au, mul(dU, -1), CWu, g.Ru - g.rf1);
+  const Cf1 = ru[0][0] < ru[1][0] ? ru[0] : ru[1];
+  const TU = add(Cf1, mul(nU, g.rf1)), TW = add(CWu, mul(sub(Cf1, CWu), g.Ru / (g.Ru - g.rf1)));
+  const N = [g.w0, g.yw];
+  // нижнее скругление: центр над наклонной гранью подошвы
+  const nF = [0.25 / sq, 1 / sq], dF = unit([1, -0.25]);
+  const Af = add([0, g.h2], mul(nF, g.rf2)), rl = lineCircle(Af, dF, CWl, g.Rl - g.rf2);
+  const Cf2 = rl[0][0] < rl[1][0] ? rl[0] : rl[1];
+  const TW2 = add(CWl, mul(sub(Cf2, CWl), g.Rl / (g.Rl - g.rf2))), TF = sub(Cf2, mul(nF, g.rf2));
+
+  const xe = g.xe, cx3 = xe - g.r1;
+  const F3 = [cx3, g.h2 - cx3 / 4 - g.r1 * sq]; // центр скругления кромки подошвы: на r1 под наклонной гранью
+  const T6 = add(F3, mul(nF, g.r1)), T7 = [xe, F3[1]], F4 = [xe - g.r2, g.r2];
+  const pts = [
+    [T1, bulgeOf(F1, T1, T2, false)],
+    [T2, 0],
+    [fb.t1, bulgeOf(fb.c, fb.t1, fb.t2, false)],
+    [fb.t2, 0],
+    [TU, bulgeOf(Cf1, TU, TW, true)],
+    [TW, bulgeOf(CWu, TW, N, true)],
+    [N, bulgeOf(CWl, N, TW2, true)],
+    [TW2, bulgeOf(Cf2, TW2, TF, true)],
+    [TF, 0],
+    [T6, bulgeOf(F3, T6, T7, false)],
+    [T7, 0],
+    [[xe, g.r2], bulgeOf(F4, [xe, g.r2], [xe - g.r2, 0], false)],
+    [[xe - g.r2, 0], 0],
+  ];
+  return mirrorClose(pts, C0, T1);
 }

@@ -4,7 +4,7 @@ import { RAILS, RAIL_TYPES, railOutline } from '../js/rail.js';
 import { poly, contourArea, contourBBox, flatten } from '../js/geometry.js';
 
 // допустимое расхождение площади с таблицей 2 ГОСТ Р 53866-2010, %: КР70 и КР140 описаны в js/rail.js
-const TOL = { 'КР70': 2, 'КР80': 0.3, 'КР100': 0.3, 'КР120': 0.3, 'КР140': 1 };
+const TOL = { 'Р50': 0.3, 'Р65': 0.3, 'КР70': 2, 'КР80': 0.3, 'КР100': 0.3, 'КР120': 0.3, 'КР140': 1 };
 
 function centroidY(c) {
   const f = flatten(c, 0.01);

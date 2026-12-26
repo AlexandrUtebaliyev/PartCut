@@ -270,9 +270,9 @@ export const PARTS = [
   },
 
   {
-    id: 'rail', name: 'Рельс крановый', category: 'rail', info: 'КР70…КР140, ГОСТ Р 53866', file: 'Рельс', fileKeys: ['type'],
+    id: 'rail', name: 'Рельс (сечение)', category: 'rail', info: 'Р50, Р65, КР70…КР140', file: 'Рельс', fileKeys: ['type'],
     params: [
-      prm('type', 'Тип рельса', 'КР80', 0, 0, 0, { type: 'enum', options: RAIL_TYPES.map((v) => ({ v, t: v })) }),
+      prm('type', 'Тип рельса', 'Р65', 0, 0, 0, { type: 'enum', options: RAIL_TYPES.map((v) => ({ v, t: v })) }),
       S_FLAT,
     ],
     build: (p) => {
